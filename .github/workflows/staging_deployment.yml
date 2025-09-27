@@ -1,0 +1,24 @@
+name: staging_deployment
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: setup key
+        run: |
+          key=$(mktemp)
+          echo "key=$key" >> $GITHUB_ENV
+          echo "${{ secrets.STAGING_KEY }}" > $key
+
+      - name: deploy
+        run: |
+          scp -i ${{ env.key }} -o StrictHostKeyChecking=no deploy_staging.sh ${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}:${{ secrets.STAGING_PATH }}
+          ssh -i ${{ env.key }} -o StrictHostKeyChecking=no ${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }} "cd ${{ secrets.STAGING_PATH }} && sh deploy_staging.sh"

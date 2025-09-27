@@ -1,0 +1,23 @@
+name: production_deployment
+
+on:
+  push:
+    branches:
+      - production
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: setup key
+        run: |
+          key=$(mktemp)
+          echo "key=$key" >> $GITHUB_ENV
+          echo "${{ secrets.PRODUCTION_KEY }}" > $key
+      - name: deploy
+        run: |
+          scp -i ${{ env.key }} -o StrictHostKeyChecking=no deploy_production.sh ${{ secrets.PRODUCTION_USER }}@${{ secrets.PRODUCTION_HOST }}:${{ secrets.PRODUCTION_PATH }}
+          ssh -i ${{ env.key }} -o StrictHostKeyChecking=no ${{ secrets.PRODUCTION_USER }}@${{ secrets.PRODUCTION_HOST }} "cd ${{ secrets.PRODUCTION_PATH }} && sh deploy_production.sh"

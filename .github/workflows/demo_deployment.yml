@@ -1,0 +1,23 @@
+name: demo_deployment
+
+on:
+  push:
+    branches:
+      - demo
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: setup key
+        run: |
+          key=$(mktemp)
+          echo "key=$key" >> $GITHUB_ENV
+          echo "${{ secrets.STAGING_KEY }}" > $key
+      - name: deploy
+        run: |
+          scp -i ${{ env.key }} -o StrictHostKeyChecking=no deploy_demo.sh ${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}:${{ secrets.DEMO_PATH }}
+          ssh -i ${{ env.key }} -o StrictHostKeyChecking=no ${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }} "cd ${{ secrets.DEMO_PATH }} && sh deploy_demo.sh"
